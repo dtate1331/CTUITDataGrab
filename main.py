@@ -38,15 +38,16 @@ def main():
 
 
 def pull_and_store(dates: list[str]):
-    """Pulls the given 'YYYYMMDD' business dates and upserts them into the monthly CSVs."""
+    """Pulls the given 'YYYYMMDD' business dates and upserts them into the
+    monthly CSVs. Works one calendar month at a time - one CTUIT export per
+    month, saved before moving on - so a long backfill that fails partway
+    keeps every month it already finished."""
     print(f"Pulling business dates {dates[0]} through {dates[-1]} ({len(dates)} days)")
 
-    frames = []
-    for d in dates:
-        df = fetch_manager_log.fetch_manager_log(d)
-        print(f"  {d}: {len(df)} manager log rows")
-        frames.append(df)
-    _store(pd.concat(frames, ignore_index=True), config.MANAGER_LOG_DIR, "manager_log", dates)
+    for month in sorted({d[:6] for d in dates}):
+        month_dates = [d for d in dates if d[:6] == month]
+        df = fetch_manager_log.fetch_manager_log(month_dates[0], month_dates[-1])
+        _store(df, config.MANAGER_LOG_DIR, "manager_log", month_dates)
 
 
 def _store(df: pd.DataFrame, folder: str, name: str, dates: list[str]):

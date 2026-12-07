@@ -58,6 +58,10 @@ class ExportFailed(RuntimeError):
     """CTUIT finished the export job but could not produce a file."""
 
 
+class ExportTooLarge(ExportFailed):
+    """CTUIT refused the export because the date range has too much data."""
+
+
 def _headers(accept: str = "application/json") -> dict:
     return {
         "accept": accept,
@@ -134,7 +138,7 @@ def run_export(export_id: int, start_date: str, end_date: str,
     """
     Queues an export, waits for it, and returns the file's bytes.
     Returns None when CTUIT reports NoData; raises ExportFailed for
-    Errored / NotConfigured / TooLarge.
+    Errored / NotConfigured, and ExportTooLarge for TooLarge.
     """
     queue_id = queue_export(export_id, start_date, end_date, options, **kwargs)
     status = wait_for_export(queue_id)
@@ -143,10 +147,10 @@ def run_export(export_id: int, start_date: str, end_date: str,
         return get_content(queue_id)
     if status == STATUS_NO_DATA:
         return None
-    hint = " - try a shorter date range" if status == STATUS_TOO_LARGE else ""
-    raise ExportFailed(
+    error = ExportTooLarge if status == STATUS_TOO_LARGE else ExportFailed
+    raise error(
         f"CTUIT export {export_id} ({start_date} to {end_date}, queue id {queue_id}) "
-        f"ended with status {_STATUS_NAMES.get(status, status)}{hint}."
+        f"ended with status {_STATUS_NAMES.get(status, status)}."
     )
 
 
