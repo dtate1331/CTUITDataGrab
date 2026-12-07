@@ -21,6 +21,10 @@ CTUIT_BASE_URL = "https://radar-api.compeat.com"
 # and OneDrive handles the upload. Defaults to the local output/ folder.
 OUTPUT_DIR = os.getenv("OUTPUT_DIR", "output")
 
+# Folder the monthly manager_log_YYYY-MM.csv files go in. Defaults to
+# OUTPUT_DIR/manager_log; set it to write straight into a specific folder.
+MANAGER_LOG_DIR = os.getenv("MANAGER_LOG_DIR") or os.path.join(OUTPUT_DIR, "manager_log")
+
 _required = {
     "CTUIT_USER_ID": CTUIT_USER_ID,
     "CTUIT_AUTH_TOKEN": CTUIT_AUTH_TOKEN,

@@ -1,8 +1,8 @@
 """
 Entry point for scheduled runs. Every run pulls the trailing WINDOW_DAYS of
 business dates (ending yesterday) from CTUIT and upserts the results into
-monthly CSVs in OUTPUT_DIR:
-    manager_log/manager_log_2026-12.csv
+monthly CSVs in MANAGER_LOG_DIR (default OUTPUT_DIR/manager_log):
+    manager_log_2026-12.csv
 This folder is the growing "database" (load it with Power Query's From Folder
 connector). Each run's fresh pull replaces whatever was previously stored for
 those same dates (picks up log entries edited after the fact), while older
@@ -13,7 +13,6 @@ Usage:
     python main.py 20261101 20261130      # a specific date range (backfill)
 """
 
-import os
 import sys
 from datetime import datetime, timedelta
 
@@ -26,7 +25,6 @@ import runlock
 import storage
 
 WINDOW_DAYS = 14
-OUTPUT_DIR = config.OUTPUT_DIR
 
 
 def main():
@@ -48,12 +46,12 @@ def pull_and_store(dates: list[str]):
         df = fetch_manager_log.fetch_manager_log(d)
         print(f"  {d}: {len(df)} manager log rows")
         frames.append(df)
-    _store(pd.concat(frames, ignore_index=True), "manager_log", dates)
+    _store(pd.concat(frames, ignore_index=True), config.MANAGER_LOG_DIR, "manager_log", dates)
 
 
-def _store(df: pd.DataFrame, name: str, dates: list[str]):
-    """Writes df into OUTPUT_DIR/<name>/<name>_YYYY-MM.csv (one file per month)."""
-    months = storage.upsert_monthly(df, os.path.join(OUTPUT_DIR, name), name, "Business Date", dates)
+def _store(df: pd.DataFrame, folder: str, name: str, dates: list[str]):
+    """Writes df into <folder>/<name>_YYYY-MM.csv (one file per month)."""
+    months = storage.upsert_monthly(df, folder, name, "Business Date", dates)
     print(f"{name}: {len(df)} rows refreshed in {', '.join(months) or 'no months (no data)'}")
 
 
