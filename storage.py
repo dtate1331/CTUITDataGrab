@@ -55,6 +55,22 @@ def upsert_monthly(new_df: pd.DataFrame, folder: str, prefix: str, date_column: 
     return written
 
 
+def latest_date(folder: str, prefix: str, date_column: str) -> str | None:
+    """Returns the newest date_column value saved in <folder>/<prefix>_YYYY-MM.csv,
+    or None if no monthly file exists yet. Only the newest month's file is read."""
+    if not os.path.isdir(folder):
+        return None
+    files = sorted(
+        name for name in os.listdir(folder)
+        if name.startswith(f"{prefix}_") and name.endswith(".csv")
+    )
+    for name in reversed(files):  # newest month first; skip any empty file
+        dates = pd.read_csv(os.path.join(folder, name), dtype={date_column: str}, usecols=[date_column])[date_column]
+        if len(dates.dropna()):
+            return dates.max()
+    return None
+
+
 def _write_atomic(df: pd.DataFrame, path: str):
     """Writes to a temp file next to path, then swaps it in - so a crash or a
     killed run mid-write can never leave a half-written file. The temp file
